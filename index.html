@@ -595,8 +595,8 @@
     {label:"Between roles right now", pts:5, pro:false},
     {label:"Other", pts:16, pro:null}
   ];
-  var FOODS = ["Italian","Sushi / Japanese","Mexican","Steakhouse","Mediterranean","Thai","Indian","Seafood","Brunch","BBQ","Farm-to-table","Dessert first"];
-  var SUNDAYS = ["Slow brunch","Church / faith","Family time","Beach or outdoors","Hiking / nature","Sports & games","Errands & reset","Sleep in, couch day","Exploring the city","Cooking at home"];
+  var FOODS = ["Italian","Sushi / Japanese","Mexican","Steakhouse","Mediterranean","Thai","Indian","Seafood","Brunch","BBQ","Burgers & pizza","Farm-to-table","Healthy / salads & bowls","Dessert first"];
+  var SUNDAYS = ["Slow brunch","Chill & relax","Friends / together time","Church / faith","Family time","Beach or outdoors","Hiking / nature","Sports & games","Errands & reset","Sleep in, couch day","Exploring the city","Cooking at home"];
   var INTERESTS = ["Travel","Live music","Cooking","Fitness","Art & museums","Boating / beach","Movies","Dancing","Great conversation","Trying new restaurants","Sports","Reading"];
   var LOOKING = [
     {label:"A serious relationship", pts:4},
@@ -618,14 +618,14 @@
     {label:"Once in a while", pts:1},
     {label:"Not really my thing", pts:0}
   ];
-  var SPORTS = ["Gym / weights","Running","Cycling","Hiking","Swimming","Tennis / pickleball","Yoga / Pilates","Team sports","Golf","Watching sports","Walking","Dancing"];
+  var SPORTS = ["Gym / weights","Running","Cycling","Hiking","Swimming","Tennis / pickleball","Ping pong","Padel","Paddle boarding","Water sports","Yoga / Pilates","Team sports","Golf","Watching sports","Walking","Dancing"];
   var TRAVEL_FREQ = [
     {label:"Every chance I get", pts:1},
     {label:"A few trips a year", pts:1},
     {label:"One big trip a year", pts:1},
     {label:"Rarely — I'm a homebody", pts:0}
   ];
-  var TRAVEL_STYLE = ["Weekend getaways","Beach","Mountains / cabin","Big cities","International","Road trips","Cruises","Food & wine trips"];
+  var TRAVEL_STYLE = ["Weekend getaways","Beach","Mountains / cabin","Big cities","International","Traveling for events / concerts / games","Road trips","Cruises","Food & wine trips"];
 
   /* "How you think" answers. Option order is deliberately mixed so the
      strongest answer is not always first. g = growth points, o = openness
@@ -876,7 +876,126 @@
       " | Q4 Partner's big opportunity: " + answerFlag(state.partnerOpp, state.partnerOpp.pts >= 4) + " " + state.partnerOpp.label;
   }
 
-  function computeScore(sign, yearInfo, attitude){
+
+  /* Private lifestyle score for Kate only, built from her own preferences:
+     sushi/Mediterranean/healthy food, racket + water sports first, travel
+     often (homebody is a dealbreaker), balanced pace, brunch-and-chill
+     Sundays. Sent solely in the backend "Lifestyle score" form field —
+     never rendered on the result card or in the copyable summary.
+     No smoking/drinking/pets/kids questions: Kate vets those on the app. */
+  function computeLifestyle(){
+    function countIn(obj, set){
+      return Object.keys(obj).filter(function(k){ return set[k]; }).length;
+    }
+
+    /* Food /25: Kate's favorites top, other cuisines neutral, American-only low. */
+    var TOP_FOODS = {"Sushi / Japanese":1,"Mediterranean":1,"Farm-to-table":1,"Healthy / salads & bowls":1};
+    var NEUTRAL_FOODS = {"Italian":1,"Mexican":1,"Thai":1,"Indian":1,"Seafood":1,"Brunch":1,"Dessert first":1};
+    var LOW_FOODS = {"Steakhouse":1,"BBQ":1,"Burgers & pizza":1};
+    var topFoods = countIn(state.foods, TOP_FOODS);
+    var neutralFoods = countIn(state.foods, NEUTRAL_FOODS);
+    var lowFoods = countIn(state.foods, LOW_FOODS);
+    var food;
+    if (topFoods) food = 18 + Math.min(topFoods-1,2)*3 + Math.min(neutralFoods,2);
+    else if (neutralFoods) food = 12 + Math.min(neutralFoods-1,3)*2 - (lowFoods ? 1 : 0);
+    else food = lowFoods >= 2 ? 7 : 5;
+    food = Math.max(0, Math.min(25, food));
+
+    /* Sports & activity /25: racket + paddle/water sports first, gym/hiking/
+       yoga etc. good, team sports neutral (Kate will watch), inactive low. */
+    var TOP_SPORTS = {"Tennis / pickleball":1,"Ping pong":1,"Padel":1,"Paddle boarding":1,"Water sports":1};
+    var GOOD_SPORTS = {"Gym / weights":1,"Running":1,"Cycling":1,"Hiking":1,"Swimming":1,"Yoga / Pilates":1,"Golf":1,"Walking":1,"Dancing":1};
+    var topSports = countIn(state.sports, TOP_SPORTS);
+    var goodSports = countIn(state.sports, GOOD_SPORTS);
+    var teamSports = state.sports["Team sports"] ? 1 : 0;
+    var sportPts;
+    if (topSports) sportPts = 10 + Math.min(topSports-1,2)*4 + Math.min(goodSports,2)*2;
+    else if (goodSports) sportPts = 7 + Math.min(goodSports-1,2)*3;
+    else if (teamSports) sportPts = 8;
+    else sportPts = state.sports["Watching sports"] ? 1 : 0;
+    if (teamSports && (topSports || goodSports)) sportPts += 1;
+    sportPts = Math.min(17, sportPts);
+    var ACTIVITY_PTS = {"Active most days":8,"A few times a week":7,"Once in a while":3,"Not really my thing":0};
+    var sports = sportPts + (ACTIVITY_PTS[state.activity.label] || 0);
+
+    /* Travel /25: the more the better; beach, mountains, international and
+       traveling for an event earn bonuses; homebody near zero. */
+    var TRAVEL_FREQ_PTS = {"Every chance I get":17,"A few trips a year":14,"One big trip a year":11,"Rarely — I'm a homebody":1};
+    var TRAVEL_STYLE_PTS = {"Beach":2,"Mountains / cabin":2,"International":2,
+      "Traveling for events / concerts / games":2,"Weekend getaways":1,"Big cities":1,
+      "Road trips":1,"Cruises":1,"Food & wine trips":1};
+    var styleBonus = 0;
+    Object.keys(state.travelStyle).forEach(function(k){ styleBonus += TRAVEL_STYLE_PTS[k] || 0; });
+    styleBonus = Math.min(8, styleBonus);
+    var homebody = state.travelFreq.label === "Rarely — I'm a homebody";
+    var travel = homebody
+      ? Math.min(4, 1 + styleBonus/2)
+      : Math.min(25, (TRAVEL_FREQ_PTS[state.travelFreq.label] || 0) + styleBonus);
+
+    /* Pace & social /15: balanced (friends/going out + downtime) is Kate's pace. */
+    var PACE_PTS = {"Balanced — work hard, enjoy downtime":15,
+      "Social — friends, events, going out":11,
+      "Fast-paced, always on the go":9,
+      "Slow & cozy, mostly at home":4};
+    var pace = PACE_PTS[state.pace.label] || 0;
+    var socialFree = state.freeTime["Friends & family"] || state.freeTime["Restaurants & events"] ||
+                     state.freeTime["Exploring the city"];
+    var cozyOnly = Object.keys(state.freeTime).every(function(k){
+      return k === "Cozy time at home" || k === "Rest & recharge";
+    });
+    if (socialFree && pace < 15) pace += 1;
+    if (cozyOnly && state.pace.label !== "Slow & cozy, mostly at home") pace -= 2;
+    pace = Math.max(0, Math.min(15, pace));
+
+    /* Sunday /10: brunch, chill, friends/together, prep for the week. */
+    var SUNDAY_PTS = {"Slow brunch":7,"Chill & relax":6.5,"Friends / together time":6.5,
+      "Family time":6,"Beach or outdoors":6,"Hiking / nature":6,"Exploring the city":6,
+      "Errands & reset":5.5,"Cooking at home":5,"Church / faith":5,"Sports & games":5,
+      "Sleep in, couch day":1.5};
+    var sundayVals = Object.keys(state.sundays)
+      .map(function(k){ return SUNDAY_PTS[k] || 0; })
+      .sort(function(a,b){ return b-a; });
+    var sunday = sundayVals.length ? sundayVals[0] : 0;
+    var goodSundays = sundayVals.filter(function(v){ return v >= 5; }).length;
+    if (goodSundays >= 2) sunday += 1.5;
+    if (goodSundays >= 3) sunday += 1;
+    if (goodSundays >= 4) sunday += 0.5;
+    sunday = Math.min(10, sunday);
+
+    var overall = Math.round(food + sports + travel + pace + sunday);
+    /* Same bands as attitude: 85-100 excellent, 75-84 acceptable,
+       60-74 caution (below the bar), below 60 mismatch. */
+    var verdict = overall >= 85 ? "Excellent \u2014 lifestyle aligns"
+                : overall >= 75 ? "Acceptable"
+                : overall >= 60 ? "Caution \u2014 below the bar"
+                : "Lifestyle mismatch";
+    return {
+      food:food, sports:sports, travel:travel, pace:pace, sunday:sunday,
+      overall:overall, verdict:verdict, homebody:homebody
+    };
+  }
+  function lifestyleBackendString(l){
+    /* Backend-only flags for Kate: overall follows her bands (75+ green,
+       60-74 orange, below 60 red flag); components are green at 75%+ of
+       their max, orange at 50%+ (neutral), red below that. */
+    function scoreFlag(v){ return v >= 75 ? "\u{1F7E2}" : (v >= 60 ? "\u{1F7E0}" : "\u{1F6A9}"); }
+    function compFlag(pts, max){
+      var ratio = max ? pts/max : 0;
+      return ratio >= 0.75 ? "\u{1F7E2}" : (ratio >= 0.5 ? "\u{1F7E0}" : "\u{1F6A9}");
+    }
+    function fmt(v){ return String(Math.round(v*10)/10); }
+    return scoreFlag(l.overall) + " Lifestyle Score: " + l.overall + "/100 (" + l.verdict + ")" +
+      " | \u{1F363} Food: " + compFlag(l.food,25) + " " + fmt(l.food) + "/25 (" + listOf(state.foods) + ")" +
+      " | \u{1F3BE} Sports & activity: " + compFlag(l.sports,25) + " " + fmt(l.sports) + "/25 (" +
+        state.activity.label + (listOf(state.sports) ? " \u00b7 " + listOf(state.sports) : " \u00b7 no sports picked") + ")" +
+      " | \u2708\uFE0F Travel: " + compFlag(l.travel,25) + " " + fmt(l.travel) + "/25 (" +
+        state.travelFreq.label + " \u00b7 " + listOf(state.travelStyle) + ")" +
+        (l.homebody ? " \u2014 homebody dealbreaker \u{1F6A9}" : "") +
+      " | \u2696\uFE0F Pace & social: " + compFlag(l.pace,15) + " " + fmt(l.pace) + "/15 (" + state.pace.label + ")" +
+      " | \u2600\uFE0F Sunday: " + compFlag(l.sunday,10) + " " + fmt(l.sunday) + "/10 (" + listOf(state.sundays) + ")";
+  }
+
+  function computeScore(sign, yearInfo, attitude, lifestyle){
     /* Rebalanced to 100: everything below was /100 and is scaled to /85,
        making room for Chinese zodiac year compatibility at /15. */
     var score = sign.pts;                                   // Western zodiac /40 (pre-scale)
@@ -893,11 +1012,11 @@
     if (Object.keys(state.sports).length >= 2) bonus += 1;
     if (Object.keys(state.travelStyle).length >= 2) bonus += 1;
     bonus = Math.min(4, bonus);                             // lifestyle/sports/travel /4 (pre-scale)
-    /* Existing criteria (incl. year compatibility) now count for 90%,
-       attitude for 10%. */
+    /* Existing criteria (incl. year compatibility) now count for 75%,
+       attitude for 10%, lifestyle for 15%. */
     var base = (score + bonus) * 0.85 + (yearInfo ? yearInfo.pts : 0);
-    score = Math.min(100, Math.round(base * 0.90 + attitude.overall * 0.10));
-    var gated = sign.tier > 3 || state.work.pro === false || attitude.risk === "High";
+    score = Math.min(100, Math.round(base * 0.75 + attitude.overall * 0.10 + lifestyle.overall * 0.15));
+    var gated = sign.tier > 3 || state.work.pro === false || attitude.risk === "High" || lifestyle.homebody;
     if (gated) score = Math.min(score, 62);
     return { score: score, match: !gated && score >= 65, bonus: bonus };
   }
@@ -927,7 +1046,8 @@
     var yearInfo = currentYearInfo();
     var name = $("firstName").value.trim();
     var attitude = computeAttitude();
-    var r = computeScore(sign, yearInfo, attitude);
+    var lifestyle = computeLifestyle();
+    var r = computeScore(sign, yearInfo, attitude, lifestyle);
 
     $("quiz").style.display = "none";
     $("result").classList.add("show");
@@ -984,7 +1104,7 @@
     var summary = buildSummary(sign, yearInfo, r);
     $("summaryText").value = summary;
     $("copyFeedback").classList.remove("show");
-    submitToKate(sign, yearInfo, r, summary, attitude);
+    submitToKate(sign, yearInfo, r, summary, attitude, lifestyle);
     window.scrollTo({top:0, behavior:"smooth"});
   }
 
@@ -1024,9 +1144,9 @@
   var FORM_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSd4AACymEqPaVawhBDjyla_r-61fWCFnzKcfxwJLibbj4jfAQ/formResponse";
   var submittedSummary = null; // fingerprint guard: same answers never submit twice
 
-  function submitToKate(sign, yearInfo, r, summary, attitude){
+  function submitToKate(sign, yearInfo, r, summary, attitude, lifestyle){
     var status = $("sendStatus");
-    var fingerprint = summary + "\n" + attitudeBackendString(attitude);
+    var fingerprint = summary + "\n" + attitudeBackendString(attitude) + "\n" + lifestyleBackendString(lifestyle);
     if (submittedSummary === fingerprint){
       status.className = "send-status show ok";
       status.textContent = "\u2713 Your answers were sent to Kate.";
@@ -1058,6 +1178,7 @@
     fields["entry.1672659398"] = String(currentAge());                           // Age
     fields["entry.1825493427"] = yearLine(yearInfo) + " (Kate: Water Dog)"; // Year animal and compatibility
     fields["entry.627989093"]  = attitudeBackendString(attitude);           // Mindset answers (backend only)
+    fields["entry.799928002"]  = lifestyleBackendString(lifestyle);         // Lifestyle score (backend only)
 
     var body = new URLSearchParams(fields).toString();
     status.className = "send-status show";
