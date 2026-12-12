@@ -247,7 +247,7 @@
     <p>Because let&rsquo;s face it, at our age and stage of life, we all know what we&rsquo;re looking for. So please fill this out &mdash; don&rsquo;t be shy. 😉</p>
     <p class="signoff">&mdash; Kate</p>
     <button type="button" class="btn btn-primary intro-start" id="startBtn">Let&rsquo;s see if we match &rarr;</button>
-    <p class="intro-meta">6 quick steps &middot; about two minutes &middot; honest answers only</p>
+    <p class="intro-meta">7 quick steps &middot; about two minutes &middot; honest answers only</p>
   </div>
 </section>
 
@@ -268,7 +268,7 @@
     <div id="quiz">
       <div class="progress-row">
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        <span class="progress-lbl" id="progressLbl">Step 1 of 6</span>
+        <span class="progress-lbl" id="progressLbl">Step 1 of 7</span>
       </div>
 
       <p class="error" id="errorBox" role="alert"></p>
@@ -374,6 +374,28 @@
 
       <!-- STEP 6 -->
       <section class="step" data-step="6">
+        <h2 class="q-title">How you think</h2>
+        <p class="q-sub">A few honest-first-instinct questions. No overthinking &mdash; just pick what sounds most like you.</p>
+        <fieldset>
+          <legend>When someone whose opinion you respect tells you you&rsquo;re wrong about something important, what&rsquo;s your honest first move?</legend>
+          <div class="opts one" id="wrongOpts"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Which sounds most like you?</legend>
+          <div class="opts one" id="learningOpts"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Think of the last real disagreement you had with someone close. What happened next?</legend>
+          <div class="opts one" id="disagreementOpts"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Your partner gets a big opportunity they&rsquo;re excited about &mdash; but it means less time for you for a while. Your honest reaction?</legend>
+          <div class="opts one" id="partnerOpts"></div>
+        </fieldset>
+      </section>
+
+      <!-- STEP 7 -->
+      <section class="step" data-step="7">
         <h2 class="q-title">Sundays &amp; your vibe</h2>
         <p class="q-sub">How you spend a slow day says a lot. Last step!</p>
         <fieldset>
@@ -605,10 +627,40 @@
   ];
   var TRAVEL_STYLE = ["Weekend getaways","Beach","Mountains / cabin","Big cities","International","Road trips","Cruises","Food & wine trips"];
 
+  /* "How you think" answers. Option order is deliberately mixed so the
+     strongest answer is not always first. g = growth points, o = openness
+     points, pts = accountability/empathy points, flag = risk points.
+     These values are never rendered for the respondent. */
+  var WRONG_RESP = [
+    {label:"Explain my side \u2014 I usually have good reasons", g:2, o:2, flag:0},
+    {label:"Ask them to walk me through their thinking \u2014 I might learn something", g:5, o:5, flag:0},
+    {label:"Honestly, I\u2019m rarely wrong about the important stuff", g:0, o:0, flag:1},
+    {label:"Take some time, think it over, then come back to it", g:4, o:3, flag:0}
+  ];
+  var LEARNING = [
+    {label:"I learn what I need, when I need it", g:3, o:2, flag:0},
+    {label:"I love being a beginner at something new", g:5, o:5, flag:0},
+    {label:"I know what works for me \u2014 I stick with it", g:1, o:0, flag:0},
+    {label:"I\u2019m always reading, watching, or learning something", g:4, o:4, flag:0}
+  ];
+  var DISAGREEMENT = [
+    {label:"We talked it through \u2014 we both had a point", pts:4, flag:0},
+    {label:"They eventually realized they were overreacting", pts:0, flag:2},
+    {label:"I apologized for my part, even if I wasn\u2019t fully wrong", pts:5, flag:0},
+    {label:"I waited until they came to me", pts:1, flag:1}
+  ];
+  var PARTNER_OPP = [
+    {label:"Happy for them, but I\u2019d want to talk about balance", pts:4, flag:0},
+    {label:"If they really cared, they wouldn\u2019t take it", pts:0, flag:2},
+    {label:"Proud of them \u2014 we\u2019ll figure out the time", pts:5, flag:0},
+    {label:"Worried I\u2019d end up coming second", pts:1, flag:1}
+  ];
+
   var state = { work:null, looking:null,
                 pace:null, activity:null, travelFreq:null,
+                wrongResp:null, learning:null, disagreement:null, partnerOpp:null,
                 foods:{}, sundays:{}, interests:{}, freeTime:{}, sports:{}, travelStyle:{} };
-  var step = 1, TOTAL = 6;
+  var step = 1, TOTAL = 7;
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -708,6 +760,10 @@
   buildChips("freeTimeChips", FREETIME, "freeTime", 4);
   buildChips("sportsChips", SPORTS, "sports", 6);
   buildChips("travelStyleChips", TRAVEL_STYLE, "travelStyle", 4);
+  buildSingle("wrongOpts", WRONG_RESP, "wrongResp");
+  buildSingle("learningOpts", LEARNING, "learning");
+  buildSingle("disagreementOpts", DISAGREEMENT, "disagreement");
+  buildSingle("partnerOpts", PARTNER_OPP, "partnerOpp");
 
   /* ---------- Navigation & validation ---------- */
   function showError(msg){ var e=$("errorBox"); e.textContent=msg; e.classList.add("show"); e.scrollIntoView({block:"nearest",behavior:"smooth"}); }
@@ -744,6 +800,10 @@
       if (!$("dinnerPlace").value.trim()) return "Name a favorite dinner spot, too.";
     }
     if (n===6){
+      if (!state.wrongResp || !state.learning || !state.disagreement || !state.partnerOpp)
+        return "Please answer all four \u2014 honest first instincts are best.";
+    }
+    if (n===7){
       if (!Object.keys(state.sundays).length) return "Pick at least one Sunday favorite.";
       if (!Object.keys(state.interests).length) return "Pick at least one thing you're into.";
       if (!state.looking) return "Let Kate know what you're looking for.";
@@ -772,7 +832,51 @@
   $("backBtn").addEventListener("click", function(){ showStep(step-1); });
 
   /* ---------- Scoring ---------- */
-  function computeScore(sign, yearInfo){
+  /* Private attitude score for Kate only. It is sent solely in the backend
+     "Mindset answers" form field — never rendered on the result card and
+     never included in the copyable summary. */
+  function computeAttitude(){
+    var growth = state.wrongResp.g + state.learning.g;          // /10
+    var openness = state.wrongResp.o + state.learning.o;        // /10
+    var accountability = state.disagreement.pts + state.partnerOpp.pts; // /10
+    var flagPoints = state.wrongResp.flag + state.disagreement.flag + state.partnerOpp.flag;
+    var risk = flagPoints >= 2 ? "High" : (flagPoints === 1 ? "Moderate" : "Low");
+    var overall = Math.round((growth + openness + accountability) / 30 * 100);
+    /* Kate's final bands: 85-100 excellent, 75-84 acceptable,
+       60-74 caution (below the bar), below 60 stuck mindset. */
+    var verdict = overall >= 85 ? "Excellent \u2014 growth-minded"
+                : overall >= 75 ? "Acceptable"
+                : overall >= 60 ? "Caution \u2014 below the bar"
+                : "Stuck mindset";
+    return { growth:growth, openness:openness, accountability:accountability,
+             flagPoints:flagPoints, risk:risk, overall:overall, verdict:verdict };
+  }
+  function attitudeBackendString(a){
+    /* Backend-only flags for Kate: green = healthy/growth, orange = in-between/caution,
+       red flag = red-flag answer (double red flag = strong, counts double).
+       Score flag follows Kate's final bands: 75+ green, 60-74 orange, below 60 red.
+       Subscores use the same bar out of 10: 8+ green, 6-7 orange, 5 or below red. */
+    function scoreFlag(v){ return v >= 75 ? "\u{1F7E2}" : (v >= 60 ? "\u{1F7E0}" : "\u{1F6A9}"); }
+    function subFlag(v){ return v >= 8 ? "\u{1F7E2}" : (v >= 6 ? "\u{1F7E0}" : "\u{1F6A9}"); }
+    function answerFlag(opt, healthy){
+      if (opt.flag >= 2) return "\u{1F6A9}\u{1F6A9}";
+      if (opt.flag === 1) return "\u{1F6A9}";
+      return healthy ? "\u{1F7E2}" : "\u{1F7E0}";
+    }
+    var riskFlag = a.risk === "High" ? "\u{1F6A9}" : (a.risk === "Moderate" ? "\u{1F7E0}" : "\u{1F7E2}");
+    return scoreFlag(a.overall) + " Attitude Score: " + a.overall + "/100 (" + a.verdict + ")" +
+      " | Growth mindset: " + subFlag(a.growth) + " " + a.growth + "/10" +
+      " | Openness: " + subFlag(a.openness) + " " + a.openness + "/10" +
+      " | Accountability & empathy: " + subFlag(a.accountability) + " " + a.accountability + "/10" +
+      " | Narcissistic tendencies: " + riskFlag + " " + a.risk + " (" + a.flagPoints + " flag point" + (a.flagPoints === 1 ? "" : "s") + ")" +
+      " | Verdict: " + a.verdict + (a.risk === "High" ? " \u2014 capped at not-a-match (high risk \u{1F6A9})" : "") +
+      " | Q1 When told he's wrong: " + answerFlag(state.wrongResp, state.wrongResp.g >= 4) + " " + state.wrongResp.label +
+      " | Q2 Learning style: " + answerFlag(state.learning, state.learning.g >= 4) + " " + state.learning.label +
+      " | Q3 Last disagreement: " + answerFlag(state.disagreement, state.disagreement.pts >= 4) + " " + state.disagreement.label +
+      " | Q4 Partner's big opportunity: " + answerFlag(state.partnerOpp, state.partnerOpp.pts >= 4) + " " + state.partnerOpp.label;
+  }
+
+  function computeScore(sign, yearInfo, attitude){
     /* Rebalanced to 100: everything below was /100 and is scaled to /85,
        making room for Chinese zodiac year compatibility at /15. */
     var score = sign.pts;                                   // Western zodiac /40 (pre-scale)
@@ -789,8 +893,11 @@
     if (Object.keys(state.sports).length >= 2) bonus += 1;
     if (Object.keys(state.travelStyle).length >= 2) bonus += 1;
     bonus = Math.min(4, bonus);                             // lifestyle/sports/travel /4 (pre-scale)
-    score = Math.min(100, Math.round((score + bonus) * 0.85 + (yearInfo ? yearInfo.pts : 0)));
-    var gated = sign.tier > 3 || state.work.pro === false;
+    /* Existing criteria (incl. year compatibility) now count for 90%,
+       attitude for 10%. */
+    var base = (score + bonus) * 0.85 + (yearInfo ? yearInfo.pts : 0);
+    score = Math.min(100, Math.round(base * 0.90 + attitude.overall * 0.10));
+    var gated = sign.tier > 3 || state.work.pro === false || attitude.risk === "High";
     if (gated) score = Math.min(score, 62);
     return { score: score, match: !gated && score >= 65, bonus: bonus };
   }
@@ -819,7 +926,8 @@
     var sign = currentSign();
     var yearInfo = currentYearInfo();
     var name = $("firstName").value.trim();
-    var r = computeScore(sign, yearInfo);
+    var attitude = computeAttitude();
+    var r = computeScore(sign, yearInfo, attitude);
 
     $("quiz").style.display = "none";
     $("result").classList.add("show");
@@ -876,7 +984,7 @@
     var summary = buildSummary(sign, yearInfo, r);
     $("summaryText").value = summary;
     $("copyFeedback").classList.remove("show");
-    submitToKate(sign, yearInfo, r, summary);
+    submitToKate(sign, yearInfo, r, summary, attitude);
     window.scrollTo({top:0, behavior:"smooth"});
   }
 
@@ -916,9 +1024,10 @@
   var FORM_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSd4AACymEqPaVawhBDjyla_r-61fWCFnzKcfxwJLibbj4jfAQ/formResponse";
   var submittedSummary = null; // fingerprint guard: same answers never submit twice
 
-  function submitToKate(sign, yearInfo, r, summary){
+  function submitToKate(sign, yearInfo, r, summary, attitude){
     var status = $("sendStatus");
-    if (submittedSummary === summary){
+    var fingerprint = summary + "\n" + attitudeBackendString(attitude);
+    if (submittedSummary === fingerprint){
       status.className = "send-status show ok";
       status.textContent = "\u2713 Your answers were sent to Kate.";
       return;
@@ -948,6 +1057,7 @@
     fields["entry.1547716356"] = summary;                                        // Full summary
     fields["entry.1672659398"] = String(currentAge());                           // Age
     fields["entry.1825493427"] = yearLine(yearInfo) + " (Kate: Water Dog)"; // Year animal and compatibility
+    fields["entry.627989093"]  = attitudeBackendString(attitude);           // Mindset answers (backend only)
 
     var body = new URLSearchParams(fields).toString();
     status.className = "send-status show";
@@ -958,7 +1068,7 @@
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body
     }).then(function(){
-      submittedSummary = summary;
+      submittedSummary = fingerprint;
       status.className = "send-status show ok";
       status.textContent = "\u2713 Your answers were sent to Kate.";
     }).catch(function(){
@@ -998,7 +1108,7 @@
   $("restartBtn").addEventListener("click", function(){
     ["firstName","contact","bYear","jobTitle","lunchPlace","dinnerPlace","dreamDest"].forEach(function(id){ $(id).value=""; });
     $("bMonth").value=""; $("bDay").value="";
-    state = { work:null, looking:null, pace:null, activity:null, travelFreq:null, foods:{}, sundays:{}, interests:{}, freeTime:{}, sports:{}, travelStyle:{} };
+    state = { work:null, looking:null, pace:null, activity:null, travelFreq:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, sundays:{}, interests:{}, freeTime:{}, sports:{}, travelStyle:{} };
     Array.prototype.forEach.call(document.querySelectorAll(".opt,.chip"), function(b){
       b.setAttribute("aria-pressed","false");
     });
