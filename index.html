@@ -23,6 +23,7 @@
   :root{
     --plum:#2a1238; --plum2:#1c0b28; --card:#fffafc; --ink:#33163f; --muted:#7a647f;
     --line:#ecd9e4; --field:#ffffff; --rose:#c94f7c; --rose-soft:#fbe9f0;
+    --qblock:#fdf0f5; --qblock-line:#e3b7cb;
     --gold:#c99a3c; --gold-soft:#f7ecd2; --good:#1e7d5a; --good-soft:#e2f3ea;
     --shadow:0 24px 60px rgba(10,2,18,.45);
   }
@@ -30,6 +31,7 @@
     :root{
       --plum:#1c0b28; --plum2:#12061c; --card:#2d173d; --ink:#f7ecf4; --muted:#c9aec6;
       --line:#4a2c5c; --field:#241031; --rose:#ef86ab; --rose-soft:#43203a;
+      --qblock:#3b204e; --qblock-line:#6b447f;
       --gold:#e3bc6b; --gold-soft:#40331c; --good:#6fd3a7; --good-soft:#173d2e;
       --shadow:0 24px 60px rgba(0,0,0,.55);
     }
@@ -103,15 +105,29 @@
   @media (prefers-reduced-motion: reduce){.step.active{animation:none}.progress-fill{transition:none}}
   h2.q-title{font-family:"Cormorant Garamond",serif;font-size:2rem;line-height:1.12;margin:14px 0 6px;font-weight:700}
   .q-sub{color:var(--muted);margin:0 0 20px;line-height:1.5;font-size:.98rem}
-  fieldset{border:0;margin:0 0 22px;padding:0}
-  legend,.flabel{display:block;font-weight:600;font-size:.98rem;margin-bottom:10px;padding:0}
-  .hint{font-weight:400;color:var(--muted);font-size:.88rem}
+  .flabel{display:block;font-weight:600;font-size:.98rem;margin-bottom:10px;padding:0}
+  /* Each question is its own clearly separated block */
+  .step fieldset{
+    border:1.5px solid var(--qblock-line);background:var(--qblock);
+    border-radius:20px;margin:0 0 20px;padding:20px 20px 22px;min-width:0;
+  }
+  .step legend,.step .flabel{
+    display:block;font-weight:700;font-size:1.2rem;line-height:1.35;
+    margin-bottom:14px;padding:0;color:var(--ink);
+  }
+  /* Keep the legend inside the block's padding instead of straddling its border */
+  .step legend{float:left;width:100%}
+  .step legend + *{clear:both}
+  .hint{font-weight:500;color:var(--muted);font-size:.9rem;white-space:nowrap}
+  .grid2{margin-bottom:20px}
+  .grid2 fieldset{margin-bottom:0}
+  .bday > *{min-width:0}
   input[type="text"],input[type="tel"],select,textarea{
     width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:var(--field);
     color:var(--ink);font:inherit;font-size:1rem;padding:12px 14px;outline:none;
   }
   input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px var(--rose-soft)}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
   .bday{display:grid;grid-template-columns:1.4fr .8fr .9fr;gap:10px}
   .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .opts.one{grid-template-columns:1fr}
@@ -219,7 +235,12 @@
     .hero h1{font-size:2.15rem;margin-bottom:6px}
     .hero p.lede{font-size:.98rem;margin-bottom:10px}
     .hero .fine{display:none}
-    .card{padding:20px 18px 24px;border-radius:22px}
+    .card{padding:20px 16px 24px;border-radius:22px}
+    .step fieldset{padding:18px 16px 20px;border-radius:18px;margin-bottom:18px}
+    .step legend,.step .flabel{font-size:1.14rem;margin-bottom:12px}
+    .grid2{margin-bottom:18px}
+    .bday{gap:8px}
+    .bday select,.bday input{padding-left:10px;padding-right:6px}
     .opts{grid-template-columns:1fr}
     .grid2{grid-template-columns:1fr}
     h2.q-title{font-size:1.7rem}
