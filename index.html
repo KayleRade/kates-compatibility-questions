@@ -183,15 +183,11 @@
   .g-life{--accent:#1e7d5a;--accent-soft:#e2f3ea}
   .g-travel{--accent:#2563a8;--accent-soft:#e3eefb}
   .g-food{--accent:#c2432b;--accent-soft:#fdeae4}
-  .g-sunday{--accent:#6d3bbf;--accent-soft:#eee7fc}
-  .g-looking{--accent:#c94f7c;--accent-soft:#fbe9f0}
   @media (prefers-color-scheme: dark){
     .g-work{--accent:#e3bc6b;--accent-soft:#40331c}
     .g-life{--accent:#6fd3a7;--accent-soft:#173d2e}
     .g-travel{--accent:#8fc1f2;--accent-soft:#1b3350}
     .g-food{--accent:#ffa58f;--accent-soft:#47241c}
-    .g-sunday{--accent:#c4a8f5;--accent-soft:#33224f}
-    .g-looking{--accent:#ef86ab;--accent-soft:#43203a}
     .report-card{box-shadow:0 18px 44px rgba(0,0,0,.45)}
   }
   .rrow{margin:0 0 11px;line-height:1.45}
@@ -247,7 +243,7 @@
     <p>Because let&rsquo;s face it, at our age and stage of life, we all know what we&rsquo;re looking for. So please fill this out &mdash; don&rsquo;t be shy. 😉</p>
     <p class="signoff">&mdash; Kate</p>
     <button type="button" class="btn btn-primary intro-start" id="startBtn">Let&rsquo;s see if we match &rarr;</button>
-    <p class="intro-meta">7 quick steps &middot; about two minutes &middot; honest answers only</p>
+    <p class="intro-meta">6 quick steps &middot; about two minutes &middot; honest answers only</p>
   </div>
 </section>
 
@@ -260,7 +256,7 @@
     </div>
     <p class="hi">Hi, I&rsquo;m Kate</p>
     <h1>Are we a <em>match?</em></h1>
-    <p class="lede">Before lunch or dinner, let&rsquo;s see if our stars &mdash; and our Sundays &mdash; align. Two minutes, honest answers.</p>
+    <p class="lede">Before lunch or dinner, let&rsquo;s see if our stars align. Two minutes, honest answers.</p>
     <p class="fine">When you reach your result, your answers are sent to Kate &mdash; and you&rsquo;ll also get a summary you can copy and send her yourself.</p>
   </header>
 
@@ -268,7 +264,7 @@
     <div id="quiz">
       <div class="progress-row">
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        <span class="progress-lbl" id="progressLbl">Step 1 of 7</span>
+        <span class="progress-lbl" id="progressLbl">Step 1 of 6</span>
       </div>
 
       <p class="error" id="errorBox" role="alert"></p>
@@ -375,7 +371,7 @@
       <!-- STEP 6 -->
       <section class="step" data-step="6">
         <h2 class="q-title">How you think</h2>
-        <p class="q-sub">A few honest-first-instinct questions. No overthinking &mdash; just pick what sounds most like you.</p>
+        <p class="q-sub">A few honest-first-instinct questions. No overthinking &mdash; just pick what sounds most like you. Last step!</p>
         <fieldset>
           <legend>When someone whose opinion you respect tells you you&rsquo;re wrong about something important, what&rsquo;s your honest first move?</legend>
           <div class="opts one" id="wrongOpts"></div>
@@ -394,23 +390,6 @@
         </fieldset>
       </section>
 
-      <!-- STEP 7 -->
-      <section class="step" data-step="7">
-        <h2 class="q-title">Sundays &amp; your vibe</h2>
-        <p class="q-sub">How you spend a slow day says a lot. Last step!</p>
-        <fieldset>
-          <legend>Your ideal Sunday looks like&hellip; <span class="hint">(pick up to 4)</span></legend>
-          <div class="chips" id="sundayChips"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Things you&rsquo;re into <span class="hint">(pick up to 6)</span></legend>
-          <div class="chips" id="interestChips"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Right now, you&rsquo;re looking for&hellip;</legend>
-          <div class="opts" id="lookingOpts"></div>
-        </fieldset>
-      </section>
 
       <div class="nav">
         <button type="button" class="btn btn-ghost" id="backBtn" style="display:none">Back</button>
@@ -596,14 +575,6 @@
     {label:"Other", pts:16, pro:null}
   ];
   var FOODS = ["Italian","Sushi / Japanese","Mexican","Steakhouse","Mediterranean","Thai","Indian","Seafood","Brunch","BBQ","Burgers & pizza","Farm-to-table","Healthy / salads & bowls","Dessert first"];
-  var SUNDAYS = ["Slow brunch","Chill & relax","Friends / together time","Church / faith","Family time","Beach or outdoors","Hiking / nature","Sports & games","Errands & reset","Sleep in, couch day","Exploring the city","Cooking at home"];
-  var INTERESTS = ["Travel","Live music","Cooking","Fitness","Art & museums","Boating / beach","Movies","Dancing","Great conversation","Trying new restaurants","Sports","Reading"];
-  var LOOKING = [
-    {label:"A serious relationship", pts:4},
-    {label:"Dating, open to where it goes", pts:4},
-    {label:"Keeping it casual", pts:1},
-    {label:"Just friends for now", pts:0}
-  ];
 
   var PACE = [
     {label:"Fast-paced, always on the go", pts:1},
@@ -656,11 +627,11 @@
     {label:"Worried I\u2019d end up coming second", pts:1, flag:1}
   ];
 
-  var state = { work:null, looking:null,
+  var state = { work:null,
                 pace:null, activity:null, travelFreq:null,
                 wrongResp:null, learning:null, disagreement:null, partnerOpp:null,
-                foods:{}, sundays:{}, interests:{}, freeTime:{}, sports:{}, travelStyle:{} };
-  var step = 1, TOTAL = 7;
+                foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
+  var step = 1, TOTAL = 6;
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -750,10 +721,7 @@
     });
   }
   buildSingle("workOpts", WORK, "work");
-  buildSingle("lookingOpts", LOOKING, "looking");
   buildChips("foodChips", FOODS, "foods", 6);
-  buildChips("sundayChips", SUNDAYS, "sundays", 4);
-  buildChips("interestChips", INTERESTS, "interests", 6);
   buildSingle("paceOpts", PACE, "pace");
   buildSingle("activityOpts", ACTIVITY, "activity");
   buildSingle("travelFreqOpts", TRAVEL_FREQ, "travelFreq");
@@ -802,11 +770,6 @@
     if (n===6){
       if (!state.wrongResp || !state.learning || !state.disagreement || !state.partnerOpp)
         return "Please answer all four \u2014 honest first instincts are best.";
-    }
-    if (n===7){
-      if (!Object.keys(state.sundays).length) return "Pick at least one Sunday favorite.";
-      if (!Object.keys(state.interests).length) return "Pick at least one thing you're into.";
-      if (!state.looking) return "Let Kate know what you're looking for.";
     }
     return null;
   }
@@ -879,8 +842,7 @@
 
   /* Private lifestyle score for Kate only, built from her own preferences:
      sushi/Mediterranean/healthy food, racket + water sports first, travel
-     often (homebody is a dealbreaker), balanced pace, brunch-and-chill
-     Sundays. Sent solely in the backend "Lifestyle score" form field —
+     often (homebody is a dealbreaker), and balanced pace. Sent solely in the backend "Lifestyle score" form field —
      never rendered on the result card or in the copyable summary.
      No smoking/drinking/pets/kids questions: Kate vets those on the app. */
   function computeLifestyle(){
@@ -888,7 +850,7 @@
       return Object.keys(obj).filter(function(k){ return set[k]; }).length;
     }
 
-    /* Food /25: Kate's favorites top, other cuisines neutral, American-only low. */
+    /* Food /30: Kate's favorites top, other cuisines neutral, American-only low. */
     var TOP_FOODS = {"Sushi / Japanese":1,"Mediterranean":1,"Farm-to-table":1,"Healthy / salads & bowls":1};
     var NEUTRAL_FOODS = {"Italian":1,"Mexican":1,"Thai":1,"Indian":1,"Seafood":1,"Brunch":1,"Dessert first":1};
     var LOW_FOODS = {"Steakhouse":1,"BBQ":1,"Burgers & pizza":1};
@@ -899,7 +861,7 @@
     if (topFoods) food = 18 + Math.min(topFoods-1,2)*3 + Math.min(neutralFoods,2);
     else if (neutralFoods) food = 12 + Math.min(neutralFoods-1,3)*2 - (lowFoods ? 1 : 0);
     else food = lowFoods >= 2 ? 7 : 5;
-    food = Math.max(0, Math.min(25, food));
+    food = Math.max(0, Math.min(30, food * 30/25));
 
     /* Sports & activity /25: racket + paddle/water sports first, gym/hiking/
        yoga etc. good, team sports neutral (Kate will watch), inactive low. */
@@ -932,7 +894,7 @@
       ? Math.min(4, 1 + styleBonus/2)
       : Math.min(25, (TRAVEL_FREQ_PTS[state.travelFreq.label] || 0) + styleBonus);
 
-    /* Pace & social /15: balanced (friends/going out + downtime) is Kate's pace. */
+    /* Pace & social /20: balanced (friends/going out + downtime) is Kate's pace. */
     var PACE_PTS = {"Balanced — work hard, enjoy downtime":15,
       "Social — friends, events, going out":11,
       "Fast-paced, always on the go":9,
@@ -945,24 +907,10 @@
     });
     if (socialFree && pace < 15) pace += 1;
     if (cozyOnly && state.pace.label !== "Slow & cozy, mostly at home") pace -= 2;
-    pace = Math.max(0, Math.min(15, pace));
+    pace = Math.max(0, Math.min(20, pace * 20/15));
 
-    /* Sunday /10: brunch, chill, friends/together, prep for the week. */
-    var SUNDAY_PTS = {"Slow brunch":7,"Chill & relax":6.5,"Friends / together time":6.5,
-      "Family time":6,"Beach or outdoors":6,"Hiking / nature":6,"Exploring the city":6,
-      "Errands & reset":5.5,"Cooking at home":5,"Church / faith":5,"Sports & games":5,
-      "Sleep in, couch day":1.5};
-    var sundayVals = Object.keys(state.sundays)
-      .map(function(k){ return SUNDAY_PTS[k] || 0; })
-      .sort(function(a,b){ return b-a; });
-    var sunday = sundayVals.length ? sundayVals[0] : 0;
-    var goodSundays = sundayVals.filter(function(v){ return v >= 5; }).length;
-    if (goodSundays >= 2) sunday += 1.5;
-    if (goodSundays >= 3) sunday += 1;
-    if (goodSundays >= 4) sunday += 0.5;
-    sunday = Math.min(10, sunday);
 
-    var overall = Math.round(food + sports + travel + pace + sunday);
+    var overall = Math.round(food + sports + travel + pace);
     /* Same bands as attitude: 85-100 excellent, 75-84 acceptable,
        60-74 caution (below the bar), below 60 mismatch. */
     var verdict = overall >= 85 ? "Excellent \u2014 lifestyle aligns"
@@ -970,7 +918,7 @@
                 : overall >= 60 ? "Caution \u2014 below the bar"
                 : "Lifestyle mismatch";
     return {
-      food:food, sports:sports, travel:travel, pace:pace, sunday:sunday,
+      food:food, sports:sports, travel:travel, pace:pace,
       overall:overall, verdict:verdict, homebody:homebody
     };
   }
@@ -985,14 +933,13 @@
     }
     function fmt(v){ return String(Math.round(v*10)/10); }
     return scoreFlag(l.overall) + " Lifestyle Score: " + l.overall + "/100 (" + l.verdict + ")" +
-      " | \u{1F363} Food: " + compFlag(l.food,25) + " " + fmt(l.food) + "/25 (" + listOf(state.foods) + ")" +
+      " | \u{1F363} Food: " + compFlag(l.food,30) + " " + fmt(l.food) + "/30 (" + listOf(state.foods) + ")" +
       " | \u{1F3BE} Sports & activity: " + compFlag(l.sports,25) + " " + fmt(l.sports) + "/25 (" +
         state.activity.label + (listOf(state.sports) ? " \u00b7 " + listOf(state.sports) : " \u00b7 no sports picked") + ")" +
       " | \u2708\uFE0F Travel: " + compFlag(l.travel,25) + " " + fmt(l.travel) + "/25 (" +
         state.travelFreq.label + " \u00b7 " + listOf(state.travelStyle) + ")" +
         (l.homebody ? " \u2014 homebody dealbreaker \u{1F6A9}" : "") +
-      " | \u2696\uFE0F Pace & social: " + compFlag(l.pace,15) + " " + fmt(l.pace) + "/15 (" + state.pace.label + ")" +
-      " | \u2600\uFE0F Sunday: " + compFlag(l.sunday,10) + " " + fmt(l.sunday) + "/10 (" + listOf(state.sundays) + ")";
+      " | \u2696\uFE0F Pace & social: " + compFlag(l.pace,20) + " " + fmt(l.pace) + "/20 (" + state.pace.label + ")";
   }
 
   function computeScore(sign, yearInfo, attitude, lifestyle){
@@ -1001,20 +948,15 @@
     var score = sign.pts;                                   // Western zodiac /40 (pre-scale)
     score += state.work.pts;                                // job + industry /30 (pre-scale)
     var foods = Object.keys(state.foods).length;
-    var sundays = Object.keys(state.sundays).length;
-    var interests = Object.keys(state.interests).length;
     score += Math.min(foods,4)/4*6;                         // food variety /6
     score += 4;                                             // lunch + dinner spots named /4
-    score += Math.min(sundays,3)/3*6;                       // Sundays /6
-    score += Math.min(interests,4)/4*6;                     // interests /6
-    score += state.looking.pts;                             // intention /4
     var bonus = state.pace.pts + (state.activity.pts ? 1 : 0) + state.travelFreq.pts;
     if (Object.keys(state.sports).length >= 2) bonus += 1;
     if (Object.keys(state.travelStyle).length >= 2) bonus += 1;
     bonus = Math.min(4, bonus);                             // lifestyle/sports/travel /4 (pre-scale)
     /* Existing criteria (incl. year compatibility) now count for 75%,
        attitude for 10%, lifestyle for 15%. */
-    var base = (score + bonus) * 0.85 + (yearInfo ? yearInfo.pts : 0);
+    var base = (score + bonus) * (85/84) + (yearInfo ? yearInfo.pts : 0);
     score = Math.min(100, Math.round(base * 0.75 + attitude.overall * 0.10 + lifestyle.overall * 0.15));
     var gated = sign.tier > 3 || state.work.pro === false || attitude.risk === "High" || lifestyle.homebody;
     if (gated) score = Math.min(score, 62);
@@ -1061,7 +1003,7 @@
       ? (r.score >= 80 ? "It's a match, " + name + "!" : "It's a match, " + name)
       : "Not quite a match";
     $("verdictSub").textContent = r.match
-      ? "The stars, the Sundays, and the dinner spots all line up. Kate will get your answers — she'd love to hear from you."
+      ? "The stars and the dinner spots all line up. Kate will get your answers — she'd love to hear from you."
       : "Thanks for playing along, " + name + " — the stars aren't quite aligning this time, and that's okay. Wishing you a great match out there.";
     $("scoreNum").textContent = r.score + "%";
     var arc = $("scoreArc");
@@ -1090,14 +1032,6 @@
         ["Foods they love", Object.keys(state.foods)],
         ["Favorite lunch spot", $("lunchPlace").value.trim(), true],
         ["Favorite dinner spot", $("dinnerPlace").value.trim(), true]
-      ]),
-      reportGroup("g-sunday", "Sundays & interests", [
-        ["Ideal Sunday", Object.keys(state.sundays)],
-        ["Interests", Object.keys(state.interests)]
-      ]),
-      reportGroup("g-looking", "Looking for", [
-        ["Right now", state.looking.label, true],
-        ["Contact", $("contact").value.trim()]
       ])
     ].join("");
 
@@ -1131,9 +1065,6 @@
       "Foods I love: " + listOf(state.foods),
       "Favorite lunch spot: " + $("lunchPlace").value.trim(),
       "Favorite dinner spot: " + $("dinnerPlace").value.trim(),
-      "Ideal Sunday: " + listOf(state.sundays),
-      "Interests: " + listOf(state.interests),
-      "Looking for: " + state.looking.label,
       "",
       "Result: " + (r.match ? "MATCH" : "Not a match") + " — " + r.score + "/100"
     ];
@@ -1164,7 +1095,7 @@
     fields["entry.1900705633"] = $("jobTitle").value.trim() + " \u2014 " + state.work.label; // Profession: job title — industry
     fields["entry.1628279866"] = "Industry: " + state.work.label;                 // Work and lifestyle
     fields["entry.1782459735"] = listOf(state.foods);                            // Favorite foods
-    fields["entry.882619725"]  = listOf(state.sundays);                          // Ideal Sunday
+    fields["entry.882619725"]  = "";                                             // Ideal Sunday (removed)
     fields["entry.1519760439"] = $("lunchPlace").value.trim();                   // Favorite lunch place
     fields["entry.1010730696"] = $("dinnerPlace").value.trim();                  // Favorite dinner place
     fields["entry.124810226"]  = state.pace.label + " \u00b7 Free time: " + listOf(state.freeTime); // Lifestyle
@@ -1172,8 +1103,8 @@
                                  (listOf(state.sports) ? " \u00b7 " + listOf(state.sports) : ""); // Sports and exercise
     fields["entry.565646200"]  = state.travelFreq.label + " \u00b7 " + listOf(state.travelStyle) +
                                  " \u00b7 Favorite / dream destination: " + $("dreamDest").value.trim(); // Travel
-    fields["entry.402551918"]  = listOf(state.interests);                        // Interests
-    fields["entry.242276201"]  = state.looking.label;                            // Looking for
+    fields["entry.402551918"]  = "";                                             // Interests (removed)
+    fields["entry.242276201"]  = "";                                             // Looking for (removed)
     fields["entry.1547716356"] = summary;                                        // Full summary
     fields["entry.1672659398"] = String(currentAge());                           // Age
     fields["entry.1825493427"] = yearLine(yearInfo) + " (Kate: Water Dog)"; // Year animal and compatibility
@@ -1229,7 +1160,7 @@
   $("restartBtn").addEventListener("click", function(){
     ["firstName","contact","bYear","jobTitle","lunchPlace","dinnerPlace","dreamDest"].forEach(function(id){ $(id).value=""; });
     $("bMonth").value=""; $("bDay").value="";
-    state = { work:null, looking:null, pace:null, activity:null, travelFreq:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, sundays:{}, interests:{}, freeTime:{}, sports:{}, travelStyle:{} };
+    state = { work:null, pace:null, activity:null, travelFreq:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
     Array.prototype.forEach.call(document.querySelectorAll(".opt,.chip"), function(b){
       b.setAttribute("aria-pressed","false");
     });
