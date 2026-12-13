@@ -195,6 +195,7 @@
   .rgroup{--accent:#7a2458;--accent-soft:#fbe9f0;border:1px solid var(--line);border-top:5px solid var(--accent);border-radius:18px;padding:15px 16px 8px;background:var(--card)}
   .rgroup h3{margin:0 0 11px;font-size:1rem;display:flex;align-items:center;gap:9px;color:var(--accent)}
   .rgroup h3::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--accent);flex:none}
+  .g-looking{grid-column:1 / -1}
   .g-work{--accent:#a8741a;--accent-soft:#f7ecd2}
   .g-life{--accent:#1e7d5a;--accent-soft:#e2f3ea}
   .g-travel{--accent:#2563a8;--accent-soft:#e3eefb}
@@ -311,6 +312,10 @@
             <select id="bDay" aria-label="Birth day"></select>
             <input type="text" id="bYear" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Birth year" autocomplete="bday-year">
           </div>
+        </fieldset>
+        <fieldset>
+          <legend>What type of relationship are you looking for?</legend>
+          <div class="opts" id="lookingForOpts"></div>
         </fieldset>
       </section>
 
@@ -597,6 +602,15 @@
   ];
   var FOODS = ["Italian","Sushi / Japanese","Mexican","Steakhouse","Mediterranean","Thai","Indian","Seafood","Brunch","BBQ","Burgers & pizza","Farm-to-table","Healthy / salads & bowls","Dessert first"];
 
+  /* Relationship type (Kate is looking for a serious relationship):
+     pts is a /100 subscore weighted at 10% of the total match score. */
+  var LOOKING_FOR = [
+    {label:"Long-term / serious relationship", pts:100},
+    {label:"Dating \u2014 open to where it goes", pts:75},
+    {label:"Keeping it casual", pts:30},
+    {label:"Just friends for now", pts:10}
+  ];
+
   var PACE = [
     {label:"Fast-paced, always on the go", pts:1},
     {label:"Balanced — work hard, enjoy downtime", pts:1},
@@ -648,7 +662,7 @@
     {label:"Worried I\u2019d end up coming second", pts:1, flag:1}
   ];
 
-  var state = { work:null,
+  var state = { work:null, lookingFor:null,
                 pace:null, activity:null, travelFreq:null,
                 wrongResp:null, learning:null, disagreement:null, partnerOpp:null,
                 foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
@@ -741,6 +755,7 @@
       box.appendChild(b);
     });
   }
+  buildSingle("lookingForOpts", LOOKING_FOR, "lookingFor");
   buildSingle("workOpts", WORK, "work");
   buildChips("foodChips", FOODS, "foods", 6);
   buildSingle("paceOpts", PACE, "pace");
@@ -768,6 +783,7 @@
       if (!/^(19|20)\d\d$/.test(y)) return "That birth year doesn't look right — please check it.";
       var age = currentAge();
       if (age === null || age < 18 || age > 99) return "Please check your date of birth — that age doesn't look right.";
+      if (!state.lookingFor) return "What type of relationship are you looking for? One quick tap.";
     }
     if (n===2){
       if (!$("jobTitle").value.trim()) return "Please add your job title.";
@@ -975,10 +991,11 @@
     if (Object.keys(state.sports).length >= 2) bonus += 1;
     if (Object.keys(state.travelStyle).length >= 2) bonus += 1;
     bonus = Math.min(4, bonus);                             // lifestyle/sports/travel /4 (pre-scale)
-    /* Existing criteria (incl. year compatibility) now count for 75%,
-       attitude for 10%, lifestyle for 15%. */
+    /* Existing criteria (incl. year compatibility) now count for 65%,
+       relationship type for 10%, attitude for 10%, lifestyle for 15%. */
     var base = (score + bonus) * (85/84) + (yearInfo ? yearInfo.pts : 0);
-    score = Math.min(100, Math.round(base * 0.75 + attitude.overall * 0.10 + lifestyle.overall * 0.15));
+    score = Math.min(100, Math.round(base * 0.65 + state.lookingFor.pts * 0.10 +
+                                     attitude.overall * 0.10 + lifestyle.overall * 0.15));
     var gated = sign.tier > 3 || state.work.pro === false || attitude.risk === "High" || lifestyle.homebody;
     if (gated) score = Math.min(score, 62);
     return { score: score, match: !gated && score >= 65, bonus: bonus };
@@ -1034,6 +1051,9 @@
       arc.style.strokeDashoffset = String(465 - 465 * r.score / 100);
     });
     $("reportGroups").innerHTML = [
+      reportGroup("g-looking", "What you\u2019re looking for", [
+        ["Relationship type", state.lookingFor.label, true]
+      ]),
       reportGroup("g-work", "Profession", [
         ["Job title", $("jobTitle").value.trim(), true],
         ["Industry", state.work.label]
@@ -1074,6 +1094,7 @@
       "Name: " + $("firstName").value.trim(),
       "Age: " + currentAge(),
       "Contact: " + $("contact").value.trim(),
+      "Looking for: " + state.lookingFor.label,
       "Birthday: " + MONTHS[m-1] + " " + d + ", " + year,
       "Profession: " + $("jobTitle").value.trim() + " — " + state.work.label,
       "Lifestyle pace: " + state.pace.label,
@@ -1125,7 +1146,7 @@
     fields["entry.565646200"]  = state.travelFreq.label + " \u00b7 " + listOf(state.travelStyle) +
                                  " \u00b7 Favorite / dream destination: " + $("dreamDest").value.trim(); // Travel
     fields["entry.402551918"]  = "";                                             // Interests (removed)
-    fields["entry.242276201"]  = "";                                             // Looking for (removed)
+    fields["entry.242276201"]  = state.lookingFor.label;                         // Looking for
     fields["entry.1547716356"] = summary;                                        // Full summary
     fields["entry.1672659398"] = String(currentAge());                           // Age
     fields["entry.1825493427"] = yearLine(yearInfo) + " (Kate: Water Dog)"; // Year animal and compatibility
@@ -1181,7 +1202,7 @@
   $("restartBtn").addEventListener("click", function(){
     ["firstName","contact","bYear","jobTitle","lunchPlace","dinnerPlace","dreamDest"].forEach(function(id){ $(id).value=""; });
     $("bMonth").value=""; $("bDay").value="";
-    state = { work:null, pace:null, activity:null, travelFreq:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
+    state = { work:null, lookingFor:null, pace:null, activity:null, travelFreq:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
     Array.prototype.forEach.call(document.querySelectorAll(".opt,.chip"), function(b){
       b.setAttribute("aria-pressed","false");
     });
