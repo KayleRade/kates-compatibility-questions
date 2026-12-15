@@ -369,6 +369,10 @@
           <div class="chips" id="travelStyleChips"></div>
         </fieldset>
         <fieldset>
+          <legend>When you go cruising, what type of cabin do you pick?</legend>
+          <div class="opts one" id="cruiseOpts"></div>
+        </fieldset>
+        <fieldset>
           <label class="flabel" for="dreamDest">Favorite trip so far &mdash; or dream destination</label>
           <input type="text" id="dreamDest" placeholder="e.g. Italy, a Colorado cabin, anywhere with a beach&hellip;">
         </fieldset>
@@ -632,6 +636,14 @@
     {label:"Rarely — I'm a homebody", pts:0}
   ];
   var TRAVEL_STYLE = ["Weekend getaways","Beach","Mountains / cabin","Big cities","International","Traveling for events / concerts / games","Road trips","Cruises","Food & wine trips"];
+  /* Generosity (cruise cabin), backend-scored /15 into the Lifestyle Score:
+     balcony and ocean-view are green, interior orange, cheapest red. */
+  var CRUISE_CABIN = [
+    {label:"Definitely a balcony \u2014 where I sleep and wake up matters, my environment matters a lot", pts:15},
+    {label:"Ocean-view window \u2014 I like the light and the view", pts:12},
+    {label:"Interior cabin \u2014 I don\u2019t care, I\u2019ll always be out anyway", pts:8},
+    {label:"Cheapest possible, always \u2014 a room is just a room", pts:2}
+  ];
 
   /* "How you think" answers. Option order is deliberately mixed so the
      strongest answer is not always first. g = growth points, o = openness
@@ -663,7 +675,7 @@
   ];
 
   var state = { work:null, lookingFor:null,
-                pace:null, activity:null, travelFreq:null,
+                pace:null, activity:null, travelFreq:null, cruiseCabin:null,
                 wrongResp:null, learning:null, disagreement:null, partnerOpp:null,
                 foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
   var step = 1, TOTAL = 6;
@@ -764,6 +776,7 @@
   buildChips("freeTimeChips", FREETIME, "freeTime", 4);
   buildChips("sportsChips", SPORTS, "sports", 6);
   buildChips("travelStyleChips", TRAVEL_STYLE, "travelStyle", 4);
+  buildSingle("cruiseOpts", CRUISE_CABIN, "cruiseCabin");
   buildSingle("wrongOpts", WRONG_RESP, "wrongResp");
   buildSingle("learningOpts", LEARNING, "learning");
   buildSingle("disagreementOpts", DISAGREEMENT, "disagreement");
@@ -797,6 +810,7 @@
     if (n===4){
       if (!state.travelFreq) return "How often do you travel?";
       if (!Object.keys(state.travelStyle).length) return "Pick at least one travel style you love.";
+      if (!state.cruiseCabin) return "When you go cruising, what type of cabin do you pick?";
       if (!$("dreamDest").value.trim()) return "Name a favorite trip or a dream destination.";
     }
     if (n===5){
@@ -887,7 +901,7 @@
       return Object.keys(obj).filter(function(k){ return set[k]; }).length;
     }
 
-    /* Food /30: Kate's favorites top, other cuisines neutral, American-only low. */
+    /* Food (computed /30, rescaled to /25 below): Kate's favorites top, other cuisines neutral, American-only low. */
     var TOP_FOODS = {"Sushi / Japanese":1,"Mediterranean":1,"Farm-to-table":1,"Healthy / salads & bowls":1};
     var NEUTRAL_FOODS = {"Italian":1,"Mexican":1,"Thai":1,"Indian":1,"Seafood":1,"Brunch":1,"Dessert first":1};
     var LOW_FOODS = {"Steakhouse":1,"BBQ":1,"Burgers & pizza":1};
@@ -917,7 +931,7 @@
     var ACTIVITY_PTS = {"Active most days":8,"A few times a week":7,"Once in a while":3,"Not really my thing":0};
     var sports = sportPts + (ACTIVITY_PTS[state.activity.label] || 0);
 
-    /* Travel /25: the more the better; beach, mountains, international and
+    /* Travel (computed /25, rescaled to /20 below): the more the better; beach, mountains, international and
        traveling for an event earn bonuses; homebody near zero. */
     var TRAVEL_FREQ_PTS = {"Every chance I get":17,"A few trips a year":14,"One big trip a year":11,"Rarely — I'm a homebody":1};
     var TRAVEL_STYLE_PTS = {"Beach":2,"Mountains / cabin":2,"International":2,
@@ -931,7 +945,7 @@
       ? Math.min(4, 1 + styleBonus/2)
       : Math.min(25, (TRAVEL_FREQ_PTS[state.travelFreq.label] || 0) + styleBonus);
 
-    /* Pace & social /20: balanced (friends/going out + downtime) is Kate's pace. */
+    /* Pace & social (computed /20, rescaled to /15 below): balanced (friends/going out + downtime) is Kate's pace. */
     var PACE_PTS = {"Balanced — work hard, enjoy downtime":15,
       "Social — friends, events, going out":11,
       "Fast-paced, always on the go":9,
@@ -947,7 +961,14 @@
     pace = Math.max(0, Math.min(20, pace * 20/15));
 
 
-    var overall = Math.round(food + sports + travel + pace);
+    /* Rescaled to make room for Generosity /15:
+       Food 25, Sports & activity 25, Travel 20, Pace & social 15, Generosity 15. */
+    food = food * 25/30;
+    travel = travel * 20/25;
+    pace = pace * 15/20;
+    var generosity = state.cruiseCabin ? state.cruiseCabin.pts : 0;
+
+    var overall = Math.round(food + sports + travel + pace + generosity);
     /* Same bands as attitude: 85-100 excellent, 75-84 acceptable,
        60-74 caution (below the bar), below 60 mismatch. */
     var verdict = overall >= 85 ? "Excellent \u2014 lifestyle aligns"
@@ -955,7 +976,7 @@
                 : overall >= 60 ? "Caution \u2014 below the bar"
                 : "Lifestyle mismatch";
     return {
-      food:food, sports:sports, travel:travel, pace:pace,
+      food:food, sports:sports, travel:travel, pace:pace, generosity:generosity,
       overall:overall, verdict:verdict, homebody:homebody
     };
   }
@@ -970,13 +991,15 @@
     }
     function fmt(v){ return String(Math.round(v*10)/10); }
     return scoreFlag(l.overall) + " Lifestyle Score: " + l.overall + "/100 (" + l.verdict + ")" +
-      " | \u{1F363} Food: " + compFlag(l.food,30) + " " + fmt(l.food) + "/30 (" + listOf(state.foods) + ")" +
+      " | \u{1F363} Food: " + compFlag(l.food,25) + " " + fmt(l.food) + "/25 (" + listOf(state.foods) + ")" +
       " | \u{1F3BE} Sports & activity: " + compFlag(l.sports,25) + " " + fmt(l.sports) + "/25 (" +
         state.activity.label + (listOf(state.sports) ? " \u00b7 " + listOf(state.sports) : " \u00b7 no sports picked") + ")" +
-      " | \u2708\uFE0F Travel: " + compFlag(l.travel,25) + " " + fmt(l.travel) + "/25 (" +
+      " | \u2708\uFE0F Travel: " + compFlag(l.travel,20) + " " + fmt(l.travel) + "/20 (" +
         state.travelFreq.label + " \u00b7 " + listOf(state.travelStyle) + ")" +
         (l.homebody ? " \u2014 homebody dealbreaker \u{1F6A9}" : "") +
-      " | \u2696\uFE0F Pace & social: " + compFlag(l.pace,20) + " " + fmt(l.pace) + "/20 (" + state.pace.label + ")";
+      " | \u2696\uFE0F Pace & social: " + compFlag(l.pace,15) + " " + fmt(l.pace) + "/15 (" + state.pace.label + ")" +
+      " | \u{1F6A2} Generosity (cruise cabin): " + compFlag(l.generosity,15) + " " + fmt(l.generosity) + "/15 (" +
+        (state.cruiseCabin ? state.cruiseCabin.label : "\u2014") + ")";
   }
 
   function computeScore(sign, yearInfo, attitude, lifestyle){
@@ -1067,6 +1090,7 @@
       reportGroup("g-travel", "Travel", [
         ["How often", state.travelFreq.label],
         ["Travel style", Object.keys(state.travelStyle)],
+        ["Cruise cabin", state.cruiseCabin.label],
         ["Favorite / dream destination", $("dreamDest").value.trim(), true]
       ]),
       reportGroup("g-food", "Food & favorite places", [
@@ -1103,6 +1127,7 @@
       "Sports & activities: " + (listOf(state.sports) || "—"),
       "Travel frequency: " + state.travelFreq.label,
       "Travel style: " + listOf(state.travelStyle),
+      "Cruise cabin: " + state.cruiseCabin.label,
       "Favorite / dream destination: " + $("dreamDest").value.trim(),
       "Foods I love: " + listOf(state.foods),
       "Favorite lunch spot: " + $("lunchPlace").value.trim(),
@@ -1144,6 +1169,7 @@
     fields["entry.422176965"]  = state.activity.label +
                                  (listOf(state.sports) ? " \u00b7 " + listOf(state.sports) : ""); // Sports and exercise
     fields["entry.565646200"]  = state.travelFreq.label + " \u00b7 " + listOf(state.travelStyle) +
+                                 " \u00b7 Cruise cabin: " + state.cruiseCabin.label +
                                  " \u00b7 Favorite / dream destination: " + $("dreamDest").value.trim(); // Travel
     fields["entry.402551918"]  = "";                                             // Interests (removed)
     fields["entry.242276201"]  = state.lookingFor.label;                         // Looking for
@@ -1202,7 +1228,7 @@
   $("restartBtn").addEventListener("click", function(){
     ["firstName","contact","bYear","jobTitle","lunchPlace","dinnerPlace","dreamDest"].forEach(function(id){ $(id).value=""; });
     $("bMonth").value=""; $("bDay").value="";
-    state = { work:null, lookingFor:null, pace:null, activity:null, travelFreq:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
+    state = { work:null, lookingFor:null, pace:null, activity:null, travelFreq:null, cruiseCabin:null, wrongResp:null, learning:null, disagreement:null, partnerOpp:null, foods:{}, freeTime:{}, sports:{}, travelStyle:{} };
     Array.prototype.forEach.call(document.querySelectorAll(".opt,.chip"), function(b){
       b.setAttribute("aria-pressed","false");
     });
